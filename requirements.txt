@@ -1,0 +1,2 @@
+1)In stall python : pip install python-dotenv
+Python version ---> python-dotenv == 1.2.2
