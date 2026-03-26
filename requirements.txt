@@ -1,2 +1,8 @@
 1)In stall python : pip install python-dotenv
 Python version ---> python-dotenv == 1.2.2
+
+2) streamlit installation: pip install streamlit
+streamlit version == 1.55.0
+
+3) langdetect installation: pip install langdetect
+langdetect version == 1.0.9
