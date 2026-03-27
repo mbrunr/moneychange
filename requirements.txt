@@ -6,3 +6,6 @@ streamlit version == 1.55.0
 
 3) langdetect installation: pip install langdetect
 langdetect version == 1.0.9
+
+3) openai installation: pip install openai
+openai version == 2.30.0

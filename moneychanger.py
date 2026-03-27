@@ -9,115 +9,26 @@ import datetime
 
 from dotenv import load_dotenv
 
+from openai import OpenAI
 
+token = os.environ["GITHUB_TOKEN"]
+#endpoint = "https://models.inference.ai.azure.com"
+#model_name = "openai/o4-mini"
+
+endpoint = "https://models.github.ai/inference"
+model_name = "openai/gpt-4o"
+
+
+client = OpenAI(
+    base_url=endpoint,
+    api_key=token,
+)
 
 load_dotenv()
 EXCHANGERATE_API_KEY = os.getenv('EXCHANGERATE_API_KEY')
 
 print (EXCHANGERATE_API_KEY)
 
-
-
-# Risposte minime per varie lingue
-responses = {
-    "it": {
-        "empty": "Per favore, inserisci una domanda.",
-        "come stai": "Sto bene, grazie!",
-        "che ore sono": lambda: f"Sono le {datetime.datetime.now().hour}:{datetime.datetime.now().minute:02d}",
-        "default": "Non so rispondere a questa domanda."
-    },
-    "en": {
-        "empty": "Please enter a question.",
-        "how are you": "I'm fine, thank you!",
-        "what time is it": lambda: f"The time is {datetime.datetime.now().hour}:{datetime.datetime.now().minute:02d}",
-        "default": "I don't know how to answer this question."
-    },
-    "es": {
-        "empty": "Por favor, ingresa una pregunta.",
-        "cómo estás": "¡Estoy bien, gracias!",
-        "qué hora es": lambda: f"Son las {datetime.datetime.now().hour}:{datetime.datetime.now().minute:02d}",
-        "default": "No sé cómo responder a esta pregunta."
-    },
-    "fr": {
-        "empty": "Veuillez entrer une question.",
-        "comment ça va": "Je vais bien, merci!",
-        "quelle heure est-il": lambda: f"Il est {datetime.datetime.now().hour}h{datetime.datetime.now().minute:02d}",
-        "default": "Je ne sais pas comment répondre à cette question."
-    },
-    "de": {
-        "empty": "Bitte geben Sie eine Frage ein.",
-        "wie geht es dir": "Mir geht es gut, danke!",
-        "wie spät ist es": lambda: f"Es ist {datetime.datetime.now().hour}:{datetime.datetime.now().minute:02d} Uhr",
-        "default": "Ich weiß nicht, wie ich diese Frage beantworten soll."
-    }
-}
-
-st.title("Domanda e Risposta Multilingue")
-
-question = st.text_input("Inserisci la tua domanda / Enter your question:")
-
-if st.button("Submit"):
-    question_stripped = question.strip()
-    if question_stripped == "":
-        # Default a italiano se vuoto
-        st.info(responses["it"]["empty"])
-    else:
-        try:
-            lang = detect(question_stripped)
-        except LangDetectException:
-            lang = "it"
-
-        if lang not in responses:
-            # fallback se lingua non supportata
-            lang = "en"
-
-        q_lower = question_stripped.lower()
-
-        # Matching semplice per frase chiave in ogni lingua
-        if lang == "it":
-            if "come stai" in q_lower:
-                answer = responses[lang]["come stai"]
-            elif "che ore sono" in q_lower:
-                answer = responses[lang]["che ore sono"]()
-            else:
-                answer = responses[lang]["default"]
-
-        elif lang == "en":
-            if "how are you" in q_lower:
-                answer = responses[lang]["how are you"]
-            elif "what time is it" in q_lower:
-                answer = responses[lang]["what time is it"]()
-            else:
-                answer = responses[lang]["default"]
-
-        elif lang == "es":
-            if "cómo estás" in q_lower:
-                answer = responses[lang]["cómo estás"]
-            elif "qué hora es" in q_lower:
-                answer = responses[lang]["qué hora es"]()
-            else:
-                answer = responses[lang]["default"]
-
-        elif lang == "fr":
-            if "comment ça va" in q_lower:
-                answer = responses[lang]["comment ça va"]
-            elif "quelle heure est-il" in q_lower:
-                answer = responses[lang]["quelle heure est-il"]()
-            else:
-                answer = responses[lang]["default"]
-
-        elif lang == "de":
-            if "wie geht es dir" in q_lower:
-                answer = responses[lang]["wie geht es dir"]
-            elif "wie spät ist es" in q_lower:
-                answer = responses[lang]["wie spät ist es"]()
-            else:
-                answer = responses[lang]["default"]
-
-        else:
-            answer = responses["en"]["default"]
-
-        st.success(answer)
 
 def get_exchange_rate(base: str, target: str, amount: str) -> Tuple:
     """Return a tuple of (base, target, amount, conversion_result (2 decimal places))"""
@@ -137,22 +48,46 @@ def call_llm(textbox_input) -> Dict:
     """Make a call to the LLM with the textbox_input as the prompt.
        The output from the LLM should be a JSON (dict) with the base, amount and target"""
     try:
-        completion = ...
-    except Exception as e:
-        print(f"Exception {e} for {text}")
-    else:
-        return completion
+        response = client.chat.completions.create(
+            messages=[
+                {
+                    "role": "developer",
+                    "content": "You are a helpful assistant.",
+                },
+                {
+                    "role": "user",
+                    "content": textbox_input,
+                }
+            ],
+            model=model_name
+            )
 
-def run_pipeline():
+        print(response.choices[0].message.content)
+
+    except Exception as e:
+        #print(f"Exception {e} for {text}")
+        print(f"Exception {e} for {textbox_input}")
+
+    else:
+        return response
+
+def run_pipeline(user_input):
     """Based on textbox_input, determine if you need to use the tools (function calling) for the LLM.
     Call get_exchange_rate(...) if necessary"""
+    response = call_llm(user_input)
 
-    if True: #tool_calls
-        # Update this
-        st.write(f'{base} {amount} is {target} {exchange_response["conversion_result"]:.2f}')
+    if response:
+        content = response.choices[0].message.content
+        st.write(content) 
+    
 
-    elif True: #tools not used
-        # Update this
-        st.write(f"(Function calling not used) and response from the model")
-    else:
-        st.write("NotImplemented")
+
+## Title of  the app
+st.title("Domanda e Risposta Multilingue")
+
+# Text box for user input
+user_input = st.text_input("Enter the amount and the currency")
+# Submit button
+if st.button("Submit"):
+    # Display the input text below the text box
+    run_pipeline(user_input)
