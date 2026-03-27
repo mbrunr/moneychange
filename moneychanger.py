@@ -47,6 +47,34 @@ print(get_exchange_rate("USD","EUR","100"))
 def call_llm(textbox_input) -> Dict:
     """Make a call to the LLM with the textbox_input as the prompt.
        The output from the LLM should be a JSON (dict) with the base, amount and target"""
+
+    tools = [
+        {
+            "type": "function",
+            "function": {   # 👈 QUESTO mancava
+                "name": "get_exchange_rate",
+                "description": "Get the exchange rate for two currencies.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "base": {
+                            "type": "string",
+                            "description": "The base currency code.",
+                        },
+                        "target": {
+                            "type": "string",
+                            "description": "The target currency code.",
+                        },
+                        "amount": {
+                            "type": "string",
+                            "description": "The amount of the base currency.",
+                        }
+                    },
+                    "required": ["base", "target", "amount"],
+                },
+            }
+        }
+    ]
     try:
         response = client.chat.completions.create(
             messages=[
@@ -59,7 +87,11 @@ def call_llm(textbox_input) -> Dict:
                     "content": textbox_input,
                 }
             ],
-            model=model_name
+            temperature=1.0,
+            top_p=1.0,
+            max_tokens=1000,
+            model=model_name,
+            tools=tools,
             )
 
         print(response.choices[0].message.content)
@@ -72,13 +104,31 @@ def call_llm(textbox_input) -> Dict:
         return response
 
 def run_pipeline(user_input):
-    """Based on textbox_input, determine if you need to use the tools (function calling) for the LLM.
-    Call get_exchange_rate(...) if necessary"""
     response = call_llm(user_input)
 
-    if response:
-        content = response.choices[0].message.content
-        st.write(content) 
+    if not response:
+        return
+
+    message = response.choices[0].message
+
+    # Caso 1: risposta normale
+    if message.content:
+        st.write("💬 Risposta LLM:")
+        st.write(message.content)
+
+    # Caso 2: tool call
+    if message.tool_calls:
+        tool_call = message.tool_calls[0]
+        args = json.loads(tool_call.function.arguments)
+
+        result = get_exchange_rate(
+            args["base"],
+            args["target"],
+            args["amount"]
+        )
+
+        st.write("💱 Exchange rate reale:")
+        st.write(result)
     
 
 
