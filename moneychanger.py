@@ -6,6 +6,7 @@ import requests
 import streamlit as st
 from langdetect import detect, LangDetectException
 import datetime
+from langsmith import wrappers, traceable
 
 from dotenv import load_dotenv
 
@@ -28,7 +29,9 @@ load_dotenv()
 EXCHANGERATE_API_KEY = os.getenv('EXCHANGERATE_API_KEY')
 
 print (EXCHANGERATE_API_KEY)
-
+os.environ["LANGCHAIN_TRACING_V2"] = "true"
+os.getenv("LANGCHAIN_API_KEY")
+os.environ["LANGCHAIN_PROJECT"] = "moneychanger"
 
 def get_exchange_rate(base: str, target: str, amount: str) -> Tuple:
     """Return a tuple of (base, target, amount, conversion_result (2 decimal places))"""

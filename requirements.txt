@@ -9,3 +9,6 @@ langdetect version == 1.0.9
 
 3) openai installation: pip install openai
 openai version == 2.30.0
+
+4) langsmith installation: pip install langsmith
+openai version == 0.7.22
